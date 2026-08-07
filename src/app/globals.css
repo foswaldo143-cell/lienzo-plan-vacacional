@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas: #faf6ef;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { -webkit-tap-highlight-color: transparent; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background-color: var(--canvas);
+  color: #2b2621;
+  /* textura sutil de lienzo */
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(194, 96, 61, 0.07), transparent 42%),
+    radial-gradient(circle at 84% 78%, rgba(122, 139, 107, 0.09), transparent 46%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl2 border border-cream-200 bg-white/85 backdrop-blur-[2px] shadow-card;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold transition
+           active:scale-[.97] disabled:opacity-40 disabled:active:scale-100;
+  }
+  .btn-primary {
+    @apply btn bg-terracota text-cream px-6 py-3.5 shadow-lift hover:bg-terracota-dark;
+  }
+  .btn-ghost {
+    @apply btn border border-ink/15 bg-white/70 px-5 py-3 text-ink hover:bg-white;
+  }
+  .btn-wa {
+    @apply btn bg-[#25D366] px-6 py-4 text-[#08331b] shadow-lift hover:brightness-105;
+  }
+  .label {
+    @apply mb-1.5 block text-[13px] font-semibold tracking-wide text-ink-soft;
+  }
+  .input {
+    @apply w-full rounded-2xl border border-cream-200 bg-white px-4 py-3.5 text-[16px] text-ink
+           outline-none transition placeholder:text-ink-faint/70
+           focus:border-terracota focus:ring-4 focus:ring-terracota/12;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold;
+  }
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-terracota;
+  }
+  .brush-underline {
+    background-image: linear-gradient(transparent 62%, rgba(210, 162, 76, 0.42) 62%);
+  }
+}
+
+/* Ocultar scrollbar en carruseles horizontales */
+.no-sb::-webkit-scrollbar { display: none; }
+.no-sb { scrollbar-width: none; }
