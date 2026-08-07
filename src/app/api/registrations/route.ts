@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
 import { getDays, getPackages, getTaken } from "@/lib/data";
-import { priceSelection } from "@/lib/pricing";
+import { priceOrder, RULES } from "@/lib/pricing";
 import { shiftForAge } from "@/lib/format";
 
 type InChild = { full_name: string; age: number; allergies?: string; day_slugs: string[] };
@@ -57,14 +57,12 @@ export async function POST(req: Request) {
   const bySlug = new Map(days.map((d) => [d.slug, d]));
 
   // --- Normalizar y precificar en el servidor (nunca confiar en el cliente) ---
-  const rows: {
+  const parsed: {
     full_name: string;
     age: number;
     shift: "manana" | "tarde";
     allergies: string | null;
     day_slugs: string[];
-    package_name: string | null;
-    subtotal_usd: number;
   }[] = [];
 
   for (const c of body.children) {
@@ -75,27 +73,39 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `La edad de ${full_name} no es válida.` }, { status: 400 });
 
     const slugs = Array.from(new Set((c.day_slugs ?? []).filter((s) => bySlug.has(s))));
-    if (slugs.length === 0)
+    if (slugs.length < RULES.minDaysPerChild)
       return NextResponse.json(
-        { error: `Selecciona al menos un taller para ${full_name}.` },
+        {
+          error: `${full_name} debe estar inscrito en ${RULES.minDaysPerChild} talleres como mínimo.`,
+        },
         { status: 400 }
       );
 
-    const shift = shiftForAge(age);
-    const priced = priceSelection(slugs, days, packages);
-
-    rows.push({
+    parsed.push({
       full_name,
       age,
-      shift,
+      shift: shiftForAge(age),
       allergies: clean(c.allergies, 240) || null,
       day_slugs: slugs.sort(
         (a, b) => (bySlug.get(a)!.sort_order ?? 0) - (bySlug.get(b)!.sort_order ?? 0)
       ),
-      package_name: priced.packageName,
-      subtotal_usd: priced.total,
     });
   }
+
+  // Precios y descuentos calculados en el servidor
+  const order = priceOrder(parsed.map((c) => c.day_slugs), days, packages);
+
+  const rows = parsed.map((c, i) => {
+    const pr = order.children[i];
+    return {
+      ...c,
+      package_name: pr.packageName,
+      base_usd: pr.base,
+      discount_usd: pr.discount,
+      discount_percent: pr.percent,
+      subtotal_usd: pr.total,
+    };
+  });
 
   // --- Validar cupos ---
   const need: Record<string, { manana: number; tarde: number }> = {};
@@ -120,7 +130,6 @@ export async function POST(req: Request) {
       );
   }
 
-  const total_usd = Math.round(rows.reduce((s, r) => s + r.subtotal_usd, 0) * 100) / 100;
   const supabase = db();
 
   // --- Insertar con código único ---
@@ -138,7 +147,9 @@ export async function POST(req: Request) {
         phone_1,
         phone_2,
         notes,
-        total_usd,
+        base_usd: order.base,
+        discount_usd: order.discount,
+        total_usd: order.total,
         status: "pendiente",
       })
       .select("id")
@@ -162,5 +173,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No se pudieron guardar los datos de los niños." }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, code, total_usd });
+  return NextResponse.json({ ok: true, code, total_usd: order.total });
 }

@@ -23,6 +23,11 @@ Hecho con Next.js 14 + Supabase + Tailwind. Se despliega en Vercel gratis.
 4. Abre el archivo `supabase/schema.sql` de este proyecto, **copia todo su contenido**,
    pégalo en el editor y presiona **Run**.
    - Debe decir *Success*. Eso crea las 4 tablas y carga los 5 días del plan.
+
+   > **¿Ya habías ejecutado `schema.sql` en una versión anterior?**
+   > No lo vuelvas a ejecutar (borraría lo que tengas). Ejecuta en su lugar
+   > `supabase/migracion-descuentos.sql`, que solo agrega las columnas nuevas
+   > de descuentos.
 5. Ve a **Project Settings** (el engranaje) → **API** y copia dos cosas:
    - **Project URL** → algo como `https://abcdefgh.supabase.co`
    - **service_role secret** (en *Project API keys*, hay que darle a "Reveal")
@@ -78,14 +83,46 @@ En Vercel: **Settings → Domains**. Puedes cambiar el subdominio gratis a algo 
 
 ---
 
+## Reglas de precio
+
+| Regla | Qué hace |
+|---|---|
+| **Mínimo 2 talleres** | Ningún niño puede inscribirse en un solo día. El catálogo, el resumen, el formulario y el servidor lo bloquean. |
+| **Plan económico −5%** | Si un niño toma **4 talleres o más** (los que él elija, no son fijos), se le descuenta 5% de su subtotal. |
+| **Hermanos −5%** | Si la inscripción trae **2 niños o más**, **cada uno** se lleva 5% de descuento. |
+| **Se suman** | Cumplir las dos = **10%** de descuento. |
+| **Paquetes** | Si aplica un paquete, ese precio ya es especial, así que no se le suma el plan económico — pero sí el de hermanos. |
+
+Los descuentos se calculan **en el servidor**, así que nadie puede manipularlos desde
+el navegador. En pantalla se muestra el precio de lista tachado y el nuevo monto
+destacado con la etiqueta de cuánto se está ahorrando.
+
+### ¿Quieres cambiar los porcentajes o el mínimo de días?
+Todo está en un solo lugar: `src/lib/pricing.ts`, arriba del archivo:
+
+```ts
+export const RULES = {
+  minDaysPerChild: 2,      // mínimo de talleres por niño
+  volumeMinDays: 4,        // desde cuántos días aplica el plan económico
+  volumePercent: 5,        // % del plan económico
+  siblingMinChildren: 2,   // desde cuántos niños aplica el de hermanos
+  siblingPercent: 5,       // % por hermano
+};
+```
+
+Cambias el número, subes el archivo a GitHub y Vercel lo republica solo.
+
+---
+
 ## Cómo funciona el flujo completo
 
 ```
 El padre abre el link
         ↓
-Elige los días que quiere          → catálogo con cupos en vivo
+Elige los días que quiere          → catálogo con cupos en vivo (mínimo 2)
         ↓
-"Ver mi resumen"                   → total en $, nota de pago en Bs a tasa BCV
+"Ver mi resumen"                   → total en $ con descuentos aplicados,
+        ↓                            precio anterior tachado, pago en Bs a tasa BCV
         ↓
 "Finalizar inscripción"            → formulario: niño(s), quién lo lleva/busca,
         ↓                            2 teléfonos de emergencia, alergias
@@ -105,14 +142,17 @@ padres no pueden tomar el último cupo al mismo tiempo.
 ## Tu panel de gestión (`/admin`)
 
 **Pestaña Inscritos**
-- Métricas arriba: inscripciones, niños, cuánto ya cobraste, cuánto falta por cobrar.
+- Métricas arriba: inscripciones, niños, cuánto ya cobraste, cuánto falta por cobrar
+  y cuánto has dado en descuentos.
 - Barras de ocupación por día y turno.
 - Filtros por estado y buscador por nombre, código o teléfono.
 - En cada inscripción: **Marcar como pagado**, **Escribirle** (abre WhatsApp con
   ese padre), **Cancelar** (libera los cupos), **Borrar**, y un campo de nota interna.
 - **Ver detalle** muestra alergias resaltadas, quién lleva y busca al niño, y los
   dos teléfonos de emergencia — útil para imprimir o revisar el día del taller.
-- **Exportar CSV** te descarga todo para abrirlo en Excel.
+- Cada monto muestra el precio de lista tachado y el descuento aplicado.
+- **Exportar CSV** te descarga todo para abrirlo en Excel, con las columnas de
+  precio de lista, descuento y total.
 
 **Pestaña Días y precios**
 - Cambia precio, cupos de cada turno, horarios y el nombre corto de cada taller.
@@ -141,6 +181,10 @@ En Vercel: **Settings → Environment Variables** → edita `ADMIN_PASSWORD` →
 Los títulos y descripciones de cada día se editan desde el panel (nombre corto) o
 directamente en la tabla `days` de Supabase (**Table Editor**). El texto del hero
 está en `src/app/page.tsx`.
+
+**¿Puedo desactivar un descuento?**
+Sí: pon su porcentaje en `0` dentro de `RULES` (`src/lib/pricing.ts`) y desaparece de
+todas las pantallas.
 
 **¿Y si alguien se inscribe pero nunca paga?**
 Se queda en *pendiente*. Puedes cancelarla para liberar los cupos.

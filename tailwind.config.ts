@@ -10,6 +10,10 @@ const config: Config = {
   theme: {
     extend: {
       opacity,
+      /** Permite font-400 … font-900 además de font-bold, font-semibold, etc. */
+      fontWeight: Object.fromEntries(
+        [300, 400, 500, 600, 700, 800, 900].map((w) => [String(w), String(w)])
+      ),
       colors: {
         cream: { DEFAULT: "#FAF6EF", 100: "#F6EFE3", 200: "#EFE4D3" },
         ink: { DEFAULT: "#2B2621", soft: "#5C544A", faint: "#8C8175" },

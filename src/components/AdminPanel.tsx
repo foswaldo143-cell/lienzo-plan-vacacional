@@ -151,6 +151,7 @@ function Inscritos({
       ninos: kids(active),
       cobrado: paid.reduce((s, r) => s + Number(r.total_usd), 0),
       porCobrar: pend.reduce((s, r) => s + Number(r.total_usd), 0),
+      descuentos: active.reduce((s, r) => s + Number(r.discount_usd ?? 0), 0),
       pendientes: pend.length,
       pagados: paid.length,
     };
@@ -171,17 +172,20 @@ function Inscritos({
 
   function exportCsv() {
     const head = [
-      "codigo","fecha","estado","total_usd","representante","lleva","busca","tel1","tel2",
-      "nino","edad","turno","alergias","dias","subtotal","nota",
+      "codigo","fecha","estado","precio_lista_usd","descuento_usd","total_usd",
+      "representante","lleva","busca","tel1","tel2",
+      "nino","edad","turno","alergias","dias","base_nino","descuento_nino","%_descuento","subtotal","nota",
     ];
     const rows: string[][] = [];
     for (const r of registrations)
       for (const c of r.children ?? [])
         rows.push([
-          r.code, r.created_at, r.status, String(r.total_usd), r.guardian_name, r.dropoff_name,
+          r.code, r.created_at, r.status, String(r.base_usd), String(r.discount_usd),
+          String(r.total_usd), r.guardian_name, r.dropoff_name,
           r.pickup_name, r.phone_1, r.phone_2, c.full_name, String(c.age),
           c.shift === "manana" ? "mañana" : "tarde", c.allergies ?? "",
           c.day_slugs.map((s) => bySlug.get(s)?.weekday_label ?? s).join(" | "),
+          String(c.base_usd), String(c.discount_usd), String(c.discount_percent),
           String(c.subtotal_usd), r.notes ?? "",
         ]);
     const csv = [head, ...rows]
@@ -203,7 +207,7 @@ function Inscritos({
           ["Inscripciones", String(stats.inscripciones), `${stats.ninos} niños`, "text-ink"],
           ["Ya pagaron", String(stats.pagados), usdExact(stats.cobrado), "text-sage-dark"],
           ["Por cobrar", String(stats.pendientes), usdExact(stats.porCobrar), "text-gold-dark"],
-          ["Potencial total", usdExact(stats.cobrado + stats.porCobrar), "si todos pagan", "text-terracota-dark"],
+          ["Potencial total", usdExact(stats.cobrado + stats.porCobrar), `${usdExact(stats.descuentos)} en descuentos`, "text-terracota-dark"],
         ].map(([label, big, sub, color]) => (
           <div key={label} className="card p-4">
             <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint">{label}</div>
@@ -315,11 +319,17 @@ function RegCard({
         </div>
 
         <div className="text-right">
+          {Number(reg.discount_usd) > 0 && (
+            <div className="text-[12.5px] font-600 text-ink-faint line-through">
+              {usdExact(Number(reg.base_usd))}
+            </div>
+          )}
           <div className="font-display text-[24px] font-700 leading-none text-ink">
             {usdExact(Number(reg.total_usd))}
           </div>
           <div className="text-[11.5px] font-semibold text-ink-faint">
             {(reg.children ?? []).length} {(reg.children ?? []).length === 1 ? "niño" : "niños"}
+            {Number(reg.discount_usd) > 0 ? ` · −${usdExact(Number(reg.discount_usd))}` : ""}
           </div>
         </div>
 
@@ -388,13 +398,21 @@ function RegCard({
                   <div key={c.id} className="rounded-2xl bg-cream-100/70 p-3">
                     <div className="flex justify-between gap-2">
                       <span className="text-[14.5px] font-800 text-ink">{c.full_name}</span>
-                      <span className="text-[13.5px] font-700 text-ink">
-                        {usdExact(Number(c.subtotal_usd))}
+                      <span className="flex items-baseline gap-1.5 text-[13.5px]">
+                        {Number(c.discount_usd) > 0 && (
+                          <span className="font-600 text-ink-faint line-through">
+                            {usdExact(Number(c.base_usd))}
+                          </span>
+                        )}
+                        <span className="font-700 text-ink">{usdExact(Number(c.subtotal_usd))}</span>
                       </span>
                     </div>
                     <div className="text-[12.5px] font-semibold text-ink-faint">
                       {c.age} años · turno {c.shift === "manana" ? "mañana" : "tarde"}
                       {c.package_name ? ` · ${c.package_name}` : ""}
+                      {Number(c.discount_percent) > 0
+                        ? ` · −${Number(c.discount_percent)}% descuento`
+                        : ""}
                     </div>
                     <ul className="mt-1.5 space-y-1">
                       {c.day_slugs.map((s) => {

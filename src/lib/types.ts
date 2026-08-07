@@ -52,6 +52,13 @@ export type ChildRow = {
   allergies: string | null;
   day_slugs: string[];
   package_name: string | null;
+  /** Precio de lista, antes de descuentos. */
+  base_usd: number;
+  /** Cuánto se le descontó a este niño. */
+  discount_usd: number;
+  /** Porcentaje total de descuento aplicado (0, 5 o 10). */
+  discount_percent: number;
+  /** Lo que se paga por este niño (ya con descuentos). */
   subtotal_usd: number;
 };
 
@@ -64,6 +71,11 @@ export type Registration = {
   phone_1: string;
   phone_2: string;
   notes: string | null;
+  /** Suma de precios de lista, antes de descuentos. */
+  base_usd: number;
+  /** Descuento total de la inscripción. */
+  discount_usd: number;
+  /** Total final a pagar. */
   total_usd: number;
   status: "pendiente" | "pagado" | "cancelado";
   paid_at: string | null;

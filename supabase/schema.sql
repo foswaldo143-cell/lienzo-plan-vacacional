@@ -65,6 +65,8 @@ create table public.registrations (
   phone_1       text not null,
   phone_2       text not null,
   notes         text,
+  base_usd      numeric(10,2) not null default 0,
+  discount_usd  numeric(10,2) not null default 0,
   total_usd     numeric(10,2) not null,
   status        text not null default 'pendiente'
                   check (status in ('pendiente','pagado','cancelado')),
@@ -86,9 +88,12 @@ create table public.children (
   age             integer not null,
   shift           text not null check (shift in ('manana','tarde')),
   allergies       text,
-  day_slugs       text[] not null default '{}',
-  package_name    text,
-  subtotal_usd    numeric(10,2) not null
+  day_slugs        text[] not null default '{}',
+  package_name     text,
+  base_usd         numeric(10,2) not null default 0,
+  discount_usd     numeric(10,2) not null default 0,
+  discount_percent numeric(5,2) not null default 0,
+  subtotal_usd     numeric(10,2) not null
 );
 
 create index children_registration_idx on public.children (registration_id);

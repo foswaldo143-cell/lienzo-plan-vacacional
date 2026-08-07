@@ -89,6 +89,53 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* ---------- DESCUENTOS ---------- */}
+      <section className="mx-auto max-w-2xl px-5 pt-4">
+        <div className="relative overflow-hidden rounded-xl3 border-2 border-gold/45 bg-gradient-to-br from-gold-light/40 via-cream to-cream-100 p-5 shadow-lift">
+          <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-gold/20 blur-2xl" />
+          <div className="relative">
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-gold text-white">
+                <svg viewBox="0 0 24 24" style={{ height: 15, width: 15 }} fill="currentColor">
+                  <path d="M12 2l2.4 6.2L21 9l-4.8 4.3L17.6 20 12 16.8 6.4 20l1.4-6.7L3 9l6.6-.8L12 2z" />
+                </svg>
+              </span>
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-gold-dark">
+                Dos formas de pagar menos
+              </span>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl bg-white/75 p-4">
+                <div className="font-display text-[30px] font-700 leading-none text-gold-dark">−5%</div>
+                <div className="mt-1.5 text-[14.5px] font-800 leading-snug text-ink">
+                  Plan económico
+                </div>
+                <p className="mt-1 text-[13px] leading-snug text-ink-soft">
+                  Si tu hijo participa en <strong className="text-ink">4 talleres o más</strong> —los
+                  que tú elijas— baja el total de toda la compra.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/75 p-4">
+                <div className="font-display text-[30px] font-700 leading-none text-gold-dark">−5%</div>
+                <div className="mt-1.5 text-[14.5px] font-800 leading-snug text-ink">
+                  Por cada hermano
+                </div>
+                <p className="mt-1 text-[13px] leading-snug text-ink-soft">
+                  Inscribes <strong className="text-ink">2 niños o más</strong> y cada uno de ellos se
+                  lleva su descuento.
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-3.5 rounded-2xl bg-ink/[0.05] px-4 py-3 text-[13.5px] font-semibold leading-snug text-ink">
+              ¿Cumples las dos? Se suman: <strong className="text-gold-dark">10% de descuento</strong>{" "}
+              en toda tu inscripción.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* ---------- DÍAS ---------- */}
       <section id="dias" className="mx-auto max-w-2xl px-5 pt-9">
         <div className="mb-5">
@@ -97,9 +144,18 @@ export default async function Home() {
             Elige los días que quieras
           </h2>
           <p className="mt-1.5 text-[14.5px] text-ink-soft">
-            Cada día es una experiencia completa e independiente. Mientras más días,
-            más técnicas aprende — y el jueves las aplica todas en su propio lienzo.
+            Cada día es una experiencia completa. Mientras más días, más técnicas aprende — y el
+            jueves las aplica todas en su propio lienzo.
           </p>
+          <div className="mt-3 inline-flex items-start gap-2 rounded-2xl border border-terracota/25 bg-terracota/8 px-3.5 py-2.5">
+            <svg viewBox="0 0 24 24" style={{ height: 17, width: 17 }} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="mt-[1px] shrink-0 text-terracota-dark">
+              <circle cx="12" cy="12" r="9" /><path d="M12 8v.01M12 11v5" />
+            </svg>
+            <p className="text-[13px] font-semibold leading-snug text-terracota-dark">
+              Cada niño se inscribe en 2 talleres como mínimo, para que le alcance el tiempo de
+              aprender la técnica y llevarse su obra terminada.
+            </p>
+          </div>
         </div>
 
         <Catalog days={days} packages={packages} />
@@ -110,6 +166,8 @@ export default async function Home() {
         <div className="rounded-xl3 border border-cream-200 bg-white/70 p-5">
           <h3 className="font-display text-[21px] font-700 text-ink">Antes de inscribirte</h3>
           <ul className="mt-3 space-y-2.5 text-[14px] leading-relaxed text-ink-soft">
+            <li>· Cada niño debe inscribirse en <strong className="text-ink">mínimo 2 talleres</strong>.</li>
+            <li>· <strong className="text-ink">4 talleres o más</strong> = 5% de descuento. <strong className="text-ink">2 niños o más</strong> = 5% de descuento para cada uno. Los dos beneficios se suman.</li>
             <li>· Los niños de <strong className="text-ink">7 a 9 años</strong> asisten en el turno de la mañana y deben venir desayunados.</li>
             <li>· Los niños de <strong className="text-ink">10 años o más</strong> asisten en el turno de la tarde y deben venir almorzados.</li>
             <li>· El pago se realiza <strong className="text-ink">en bolívares a la tasa BCV del día</strong>. Al finalizar te escribimos por WhatsApp con los datos.</li>

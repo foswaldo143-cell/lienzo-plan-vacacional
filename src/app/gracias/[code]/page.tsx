@@ -78,7 +78,14 @@ export default async function GraciasPage({ params }: { params: { code: string }
               <div key={c.id} className="rounded-2xl bg-cream-100/70 p-4">
                 <div className="flex items-baseline justify-between gap-3">
                   <div className="font-display text-[19px] font-700 text-ink">{c.full_name}</div>
-                  <div className="text-[15px] font-800 text-ink">{usdExact(Number(c.subtotal_usd))}</div>
+                  <div className="flex shrink-0 items-baseline gap-1.5 text-[15px]">
+                    {Number(c.discount_usd) > 0 && (
+                      <span className="font-600 text-ink-faint line-through decoration-terracota/60">
+                        {usdExact(Number(c.base_usd))}
+                      </span>
+                    )}
+                    <span className="font-800 text-ink">{usdExact(Number(c.subtotal_usd))}</span>
+                  </div>
                 </div>
                 <div className="mt-0.5 text-[12.5px] font-semibold text-ink-faint">
                   {c.age} años · {c.shift === "manana" ? "turno mañana" : "turno tarde"} ·{" "}
@@ -98,23 +105,44 @@ export default async function GraciasPage({ params }: { params: { code: string }
                     );
                   })}
                 </ul>
-                <div className="mt-2.5 text-[12.5px] text-ink-soft">
-                  Alergias: {c.allergies?.trim() ? c.allergies : "ninguna"}
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-soft">
+                  <span>Alergias: {c.allergies?.trim() ? c.allergies : "ninguna"}</span>
+                  {Number(c.discount_percent) > 0 && (
+                    <span className="chip bg-sage/15 text-sage-dark">
+                      −{Number(c.discount_percent)}% de descuento
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 border-t border-dashed border-cream-200 pt-4">
-            <div className="flex items-end justify-between">
+          <div className="mt-4 space-y-2 border-t border-dashed border-cream-200 pt-4">
+            {Number(reg.discount_usd) > 0 && (
+              <>
+                <div className="flex items-center justify-between text-[14px]">
+                  <span className="text-ink-soft">Precio sin descuento</span>
+                  <span className="font-600 text-ink-faint line-through decoration-terracota/60">
+                    {usdExact(Number(reg.base_usd))}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[14px]">
+                  <span className="font-700 text-sage-dark">Descuentos aplicados</span>
+                  <span className="font-800 text-sage-dark">
+                    − {usdExact(Number(reg.discount_usd))}
+                  </span>
+                </div>
+              </>
+            )}
+            <div className="flex items-end justify-between pt-1">
               <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-faint">
                 Total a pagar
               </div>
-              <div className="font-display text-[30px] font-700 leading-none text-ink">
+              <div className="font-display text-[32px] font-700 leading-none text-ink">
                 {usdExact(Number(reg.total_usd))}
               </div>
             </div>
-            <p className="mt-2 text-[12.5px] text-ink-soft">
+            <p className="text-[12.5px] text-ink-soft">
               El pago se realiza en bolívares a la tasa BCV del día.
             </p>
           </div>

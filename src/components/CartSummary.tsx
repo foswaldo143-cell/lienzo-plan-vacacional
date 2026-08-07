@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useCart } from "./CartProvider";
 import { accent, DayGlyph } from "./accents";
-import { priceSelection } from "@/lib/pricing";
+import { priceOrder, RULES, daysToVolume } from "@/lib/pricing";
 import { usdExact } from "@/lib/format";
+import { BarPrice, TotalBlock, DiscountLines, DiscountNudge } from "./PriceTag";
 import type { DayWithAvailability, Pkg } from "@/lib/types";
 
 export function CartSummary({ days, packages }: { days: DayWithAvailability[]; packages: Pkg[] }) {
@@ -15,12 +16,12 @@ export function CartSummary({ days, packages }: { days: DayWithAvailability[]; p
     () => days.filter((d) => slugs.includes(d.slug)).sort((a, b) => a.sort_order - b.sort_order),
     [days, slugs]
   );
-  const priced = useMemo(() => priceSelection(slugs, days, packages), [slugs, days, packages]);
-  const total = priced.total * kids;
+  const order = useMemo(
+    () => priceOrder(Array.from({ length: Math.max(1, kids) }, () => slugs), days, packages),
+    [slugs, kids, days, packages]
+  );
 
-  if (!ready) {
-    return <div className="h-40 animate-pulse rounded-xl2 bg-cream-100" />;
-  }
+  if (!ready) return <div className="h-40 animate-pulse rounded-xl2 bg-cream-100" />;
 
   if (chosen.length === 0) {
     return (
@@ -39,9 +40,13 @@ export function CartSummary({ days, packages }: { days: DayWithAvailability[]; p
     );
   }
 
+  const falta = RULES.minDaysPerChild - chosen.length;
+  const enough = falta <= 0;
+  const faltanVolumen = daysToVolume(slugs);
+  const perChild = order.children[0];
+
   return (
     <>
-      {/* Días elegidos */}
       <div className="animate-fade-up">
         <p className="eyebrow">Talleres seleccionados</p>
         <h2 className="mt-1.5 font-display text-[27px] font-700 leading-tight text-ink">
@@ -88,12 +93,49 @@ export function CartSummary({ days, packages }: { days: DayWithAvailability[]; p
         + Agregar otro día
       </Link>
 
+      {/* Aviso de mínimo */}
+      {!enough && (
+        <div className="mt-4 animate-fade-up rounded-2xl border-2 border-terracota/35 bg-terracota/8 px-4 py-3.5">
+          <p className="text-[14px] font-800 text-terracota-dark">
+            Falta {falta} taller para poder inscribirte
+          </p>
+          <p className="mt-0.5 text-[13px] leading-snug text-ink-soft">
+            Cada niño debe participar en {RULES.minDaysPerChild} talleres como mínimo, para que
+            alcance a desarrollar la técnica.
+          </p>
+        </div>
+      )}
+
+      {/* Anzuelo plan económico */}
+      {enough && faltanVolumen > 0 && faltanVolumen <= 2 && (
+        <div className="mt-4 animate-fade-up">
+          <DiscountNudge
+            text={`Agrega ${faltanVolumen} ${faltanVolumen === 1 ? "taller" : "talleres"} más y activas el plan económico: ${RULES.volumePercent}% de descuento en toda tu compra.`}
+          />
+        </div>
+      )}
+
       {/* Cantidad de niños */}
       <div className="card mt-5 p-5 animate-fade-up">
         <p className="eyebrow">¿Cuántos niños vas a inscribir?</p>
         <div className="mt-3 flex items-center justify-between gap-4">
           <p className="text-[13.5px] leading-snug text-ink-soft">
-            Podrás poner los datos de cada niño en el siguiente paso.
+            {kids > 1 ? (
+              <>
+                <strong className="text-sage-dark">
+                  Cada niño lleva {RULES.siblingPercent}% de descuento
+                </strong>{" "}
+                por venir en grupo.
+              </>
+            ) : (
+              <>
+                Si inscribes 2 o más,{" "}
+                <strong className="text-sage-dark">
+                  cada niño se lleva {RULES.siblingPercent}% de descuento
+                </strong>
+                .
+              </>
+            )}
           </p>
           <div className="flex shrink-0 items-center gap-3 rounded-full border border-cream-200 bg-cream-100 p-1.5">
             <button
@@ -119,41 +161,33 @@ export function CartSummary({ days, packages }: { days: DayWithAvailability[]; p
 
       {/* Total */}
       <div className="mt-5 overflow-hidden rounded-xl3 border-2 border-ink/12 bg-white shadow-lift animate-fade-up">
-        <div className="space-y-2.5 p-5">
+        <div className="space-y-3 p-5">
           <div className="flex items-center justify-between text-[14.5px]">
             <span className="text-ink-soft">
               {chosen.length} {chosen.length === 1 ? "taller" : "talleres"} × {kids}{" "}
               {kids === 1 ? "niño" : "niños"}
             </span>
-            <span className="font-700 text-ink">{usdExact(priced.total * kids)}</span>
+            <span className="font-700 text-ink">{usdExact(order.base)}</span>
           </div>
 
-          {priced.packageName && (
-            <div className="flex items-center justify-between text-[14.5px]">
-              <span className="text-sage-dark font-semibold">
-                Paquete «{priced.packageName}» aplicado
-              </span>
-              <span className="font-700 text-sage-dark">
-                − {usdExact(priced.savings * kids)}
-              </span>
-            </div>
-          )}
+          <DiscountLines order={order} />
 
           <div className="border-t border-dashed border-cream-200 pt-3.5">
-            <div className="flex items-end justify-between">
-              <div>
-                <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-faint">
-                  Total a pagar
+            <TotalBlock
+              base={order.base}
+              total={order.total}
+              right={
+                <div className="pb-1 text-right text-[12.5px] leading-snug text-ink-soft">
+                  {kids > 1 && (
+                    <>
+                      {usdExact(perChild.total)} por niño
+                      <br />
+                    </>
+                  )}
+                  {chosen.length} {chosen.length === 1 ? "taller" : "talleres"}
                 </div>
-                <div className="font-display text-[38px] font-700 leading-none text-ink">
-                  {usdExact(total)}
-                </div>
-              </div>
-              <div className="pb-1 text-right text-[12.5px] leading-snug text-ink-soft">
-                {kids > 1 && <>{usdExact(priced.total)} por niño<br /></>}
-                {chosen.length} {chosen.length === 1 ? "taller" : "talleres"}
-              </div>
-            </div>
+              }
+            />
           </div>
         </div>
 
@@ -169,16 +203,37 @@ export function CartSummary({ days, packages }: { days: DayWithAvailability[]; p
       <div className="fixed inset-x-0 bottom-0 z-50 animate-slide-up px-3 pb-3">
         <div className="mx-auto max-w-2xl rounded-xl3 border border-ink/10 bg-ink/95 p-3 shadow-bar backdrop-blur-md">
           <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1 pl-2 text-cream">
-              <div className="text-[12px] font-semibold text-cream/60">Total de la inscripción</div>
-              <div className="font-display text-[24px] font-700 leading-tight">{usdExact(total)}</div>
+            <div className="min-w-0 flex-1 pl-2">
+              {enough ? (
+                <BarPrice
+                  base={order.base}
+                  total={order.total}
+                  percent={perChild.percent}
+                  caption="Total de la inscripción"
+                />
+              ) : (
+                <div className="text-cream">
+                  <div className="text-[12px] font-semibold text-gold-light">
+                    Falta {falta} taller
+                  </div>
+                  <div className="text-[14.5px] font-700 leading-snug">
+                    Mínimo {RULES.minDaysPerChild} talleres por niño
+                  </div>
+                </div>
+              )}
             </div>
-            <Link href="/inscripcion" className="btn bg-cream px-5 py-3.5 text-[15px] text-ink shadow-lift">
-              Finalizar inscripción
-              <svg viewBox="0 0 24 24" style={{ height: 18, width: 18 }} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </Link>
+            {enough ? (
+              <Link href="/inscripcion" className="btn shrink-0 bg-cream px-5 py-3.5 text-[15px] text-ink shadow-lift">
+                Finalizar
+                <svg viewBox="0 0 24 24" style={{ height: 18, width: 18 }} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </Link>
+            ) : (
+              <Link href="/" className="btn shrink-0 border-2 border-cream/30 bg-transparent px-5 py-3 text-[14.5px] text-cream">
+                Elegir otro
+              </Link>
+            )}
           </div>
         </div>
       </div>

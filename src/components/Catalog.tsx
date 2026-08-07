@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { accent, DayGlyph } from "./accents";
-import { priceSelection, packageSavings } from "@/lib/pricing";
-import { usd, usdExact } from "@/lib/format";
+import { priceOrder, packageSavings, RULES, daysToVolume } from "@/lib/pricing";
+import { usdExact } from "@/lib/format";
+import { BarPrice, DiscountNudge } from "./PriceTag";
 import type { DayWithAvailability, Pkg } from "@/lib/types";
 
 function Cupos({ left, cap }: { left: number; cap: number }) {
@@ -214,34 +215,80 @@ export function Catalog({ days, packages }: { days: DayWithAvailability[]; packa
 }
 
 export function CartBar({ days, packages }: { days: DayWithAvailability[]; packages: Pkg[] }) {
-  const { slugs, ready } = useCart();
-  const priced = useMemo(() => priceSelection(slugs, days, packages), [slugs, days, packages]);
+  const { slugs, kids, ready } = useCart();
   const n = slugs.length;
+
+  const order = useMemo(
+    () => priceOrder(Array.from({ length: Math.max(1, kids) }, () => slugs), days, packages),
+    [slugs, kids, days, packages]
+  );
+
   if (!ready || n === 0) return null;
+
+  const falta = RULES.minDaysPerChild - n;
+  const enough = falta <= 0;
+  const faltanVolumen = daysToVolume(slugs);
+
+  const nudge = !enough
+    ? null
+    : faltanVolumen === 1
+    ? `Agrega 1 taller más y activas el plan económico: ${RULES.volumePercent}% menos en todo.`
+    : kids === 1 && order.discount === 0
+    ? `¿Vas a inscribir a un hermanito? Cada niño se lleva ${RULES.siblingPercent}% de descuento.`
+    : null;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 animate-slide-up px-3 pb-3">
-      <div className="mx-auto max-w-2xl rounded-xl3 border border-ink/10 bg-ink/95 p-3 shadow-bar backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1 pl-2 text-cream">
-            <div className="text-[12px] font-semibold text-cream/60">
-              {n} {n === 1 ? "taller elegido" : "talleres elegidos"}
-              {priced.savings > 0 ? ` · ahorras ${usdExact(priced.savings)}` : ""}
-            </div>
-            <div className="font-display text-[24px] font-700 leading-tight">
-              {usdExact(priced.total)}
-              <span className="ml-1.5 text-[12px] font-sans font-semibold text-cream/60">por niño</span>
-            </div>
+      <div className="mx-auto max-w-2xl space-y-2">
+        {nudge && (
+          <div className="animate-fade-up rounded-xl3 shadow-lift">
+            <DiscountNudge text={nudge} />
           </div>
-          <Link
-            href="/carrito"
-            className="btn animate-pop bg-cream px-5 py-3.5 text-[15px] text-ink shadow-lift"
-          >
-            Ver mi resumen
-            <svg viewBox="0 0 24 24" style={{ height: 18, width: 18 }} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </Link>
+        )}
+
+        <div className="rounded-xl3 border border-ink/10 bg-ink/95 p-3 shadow-bar backdrop-blur-md">
+          {enough ? (
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1 pl-2">
+                <BarPrice
+                  base={order.base}
+                  total={order.total}
+                  percent={order.children[0]?.percent}
+                  caption={
+                    kids > 1
+                      ? `${n} ${n === 1 ? "taller" : "talleres"} · ${kids} niños`
+                      : `${n} ${n === 1 ? "taller elegido" : "talleres elegidos"} · por niño`
+                  }
+                />
+              </div>
+              <Link
+                href="/carrito"
+                className="btn animate-pop shrink-0 bg-cream px-5 py-3.5 text-[15px] text-ink shadow-lift"
+              >
+                Ver mi resumen
+                <svg viewBox="0 0 24 24" style={{ height: 18, width: 18 }} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1 pl-2 text-cream">
+                <div className="text-[12px] font-semibold text-gold-light">
+                  Falta {falta} taller para continuar
+                </div>
+                <div className="text-[14.5px] font-700 leading-snug">
+                  Cada niño debe inscribirse en {RULES.minDaysPerChild} talleres como mínimo
+                </div>
+              </div>
+              <a
+                href="#dias"
+                className="btn shrink-0 border-2 border-cream/30 bg-transparent px-5 py-3 text-[14.5px] text-cream"
+              >
+                Elegir otro
+              </a>
+            </div>
+          )}
         </div>
       </div>
     </div>

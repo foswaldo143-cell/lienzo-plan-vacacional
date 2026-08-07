@@ -29,10 +29,18 @@ export function buildWhatsappMessage(reg: Registration, days: Day[]) {
       );
     }
     if (c.package_name) L.push(`Paquete aplicado: ${c.package_name}`);
-    L.push(`Subtotal: ${usdExact(Number(c.subtotal_usd))}`);
+    if (Number(c.discount_usd) > 0)
+      L.push(
+        `Subtotal: ${usdExact(Number(c.base_usd))} - ${Number(c.discount_percent)}% = ${usdExact(Number(c.subtotal_usd))}`
+      );
+    else L.push(`Subtotal: ${usdExact(Number(c.subtotal_usd))}`);
     L.push(``);
   });
 
+  if (Number(reg.discount_usd) > 0) {
+    L.push(`Precio sin descuento: ${usdExact(Number(reg.base_usd))}`);
+    L.push(`Descuento aplicado: -${usdExact(Number(reg.discount_usd))}`);
+  }
   L.push(`*TOTAL A PAGAR: ${usdExact(Number(reg.total_usd))}* (en Bs a tasa BCV)`);
   L.push(``);
   L.push(`*Datos de seguridad*`);
