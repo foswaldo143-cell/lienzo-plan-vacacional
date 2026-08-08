@@ -132,45 +132,102 @@ export async function POST(req: Request) {
 
   const supabase = db();
 
-  // --- Insertar con código único ---
+  /** ¿El error es "esta columna no existe"? (falta correr la migración) */
+  const isMissingColumn = (msg?: string) =>
+    !!msg && /could not find the .* column|column .* does not exist|PGRST204/i.test(msg);
+
+  // Quita las columnas del desglose de descuentos, por si la base de datos
+  // todavía no tiene la migración aplicada. La inscripción se guarda igual:
+  // el total y el subtotal ya vienen con los descuentos aplicados.
+  const stripReg = ({ base_usd, discount_usd, ...rest }: Record<string, unknown>) => rest;
+  const stripChild = ({
+    base_usd,
+    discount_usd,
+    discount_percent,
+    ...rest
+  }: Record<string, unknown>) => rest;
+
+  const regPayload = {
+    guardian_name,
+    dropoff_name,
+    pickup_name,
+    phone_1,
+    phone_2,
+    notes,
+    base_usd: order.base,
+    discount_usd: order.discount,
+    total_usd: order.total,
+    status: "pendiente",
+  };
+
   let code = "";
   let regId = "";
-  for (let attempt = 0; attempt < 5; attempt++) {
+  let legacySchema = false;
+  let lastError = "";
+
+  for (let attempt = 0; attempt < 6; attempt++) {
     code = makeCode();
+    const payload = legacySchema ? stripReg({ ...regPayload, code }) : { ...regPayload, code };
+
     const { data, error } = await supabase
       .from("registrations")
-      .insert({
-        code,
-        guardian_name,
-        dropoff_name,
-        pickup_name,
-        phone_1,
-        phone_2,
-        notes,
-        base_usd: order.base,
-        discount_usd: order.discount,
-        total_usd: order.total,
-        status: "pendiente",
-      })
+      .insert(payload)
       .select("id")
       .single();
+
     if (!error && data) {
       regId = data.id;
       break;
     }
-    if (error && !/duplicate|unique/i.test(error.message)) {
-      return NextResponse.json({ error: "No se pudo guardar la inscripción." }, { status: 500 });
-    }
-  }
-  if (!regId) return NextResponse.json({ error: "No se pudo guardar la inscripción." }, { status: 500 });
+    lastError = error?.message ?? "";
 
-  const { error: cErr } = await supabase
-    .from("children")
-    .insert(rows.map((r) => ({ ...r, registration_id: regId })));
+    // El código se repitió: probamos con otro.
+    if (/duplicate|unique/i.test(lastError)) continue;
+
+    // Faltan las columnas nuevas: reintentamos sin ellas.
+    if (isMissingColumn(lastError) && !legacySchema) {
+      legacySchema = true;
+      continue;
+    }
+
+    return NextResponse.json(
+      {
+        error: "No se pudo guardar la inscripción.",
+        detail: lastError || "Error desconocido al escribir en la base de datos.",
+      },
+      { status: 500 }
+    );
+  }
+
+  if (!regId)
+    return NextResponse.json(
+      {
+        error: "No se pudo guardar la inscripción.",
+        detail: lastError || "No se pudo generar un código único.",
+      },
+      { status: 500 }
+    );
+
+  const childPayload = rows.map((r) => ({ ...r, registration_id: regId }));
+  let cErr = (
+    await supabase
+      .from("children")
+      .insert(legacySchema ? childPayload.map(stripChild) : childPayload)
+  ).error;
+
+  if (cErr && isMissingColumn(cErr.message)) {
+    cErr = (await supabase.from("children").insert(childPayload.map(stripChild))).error;
+  }
 
   if (cErr) {
     await supabase.from("registrations").delete().eq("id", regId);
-    return NextResponse.json({ error: "No se pudieron guardar los datos de los niños." }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: "No se pudieron guardar los datos de los niños.",
+        detail: cErr.message,
+      },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({ ok: true, code, total_usd: order.total });

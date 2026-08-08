@@ -234,7 +234,7 @@ export function CartBar({ days, packages }: { days: DayWithAvailability[]; packa
     : faltanVolumen === 1
     ? `Agrega 1 taller más y activas el plan económico: ${RULES.volumePercent}% menos en todo.`
     : kids === 1 && order.discount === 0
-    ? `¿Vas a inscribir a un hermanito? Cada niño se lleva ${RULES.siblingPercent}% de descuento.`
+    ? `¿Van dos o más niños? Cada participante se lleva ${RULES.groupPercent}% de descuento — hermanos, primos o amigos.`
     : null;
 
   return (

@@ -104,7 +104,7 @@ export function TotalBlock({
 }
 
 /* ------------------------------------------------------------------
-   Líneas del desglose: paquete, plan económico, hermanos.
+   Líneas del desglose: paquete, plan económico, grupo.
    ------------------------------------------------------------------ */
 export function DiscountLines({
   order,
@@ -115,9 +115,9 @@ export function DiscountLines({
 }) {
   const pkg = sum(order.children, (c) => c.packageAmount);
   const vol = sum(order.children, (c) => c.volumeAmount);
-  const sib = sum(order.children, (c) => c.siblingAmount);
+  const grp = sum(order.children, (c) => c.groupAmount);
   const volPct = order.children.find((c) => c.volumePercent > 0)?.volumePercent ?? 0;
-  const sibPct = order.children.find((c) => c.siblingPercent > 0)?.siblingPercent ?? 0;
+  const grpPct = order.children.find((c) => c.groupPercent > 0)?.groupPercent ?? 0;
 
   const rows: [string, string, number][] = [];
   if (pkg > 0.009) {
@@ -125,7 +125,8 @@ export function DiscountLines({
     rows.push([`Paquete «${name}»`, "", pkg]);
   }
   if (vol > 0.009) rows.push(["Plan económico", `${volPct}% por 4 días o más`, vol]);
-  if (sib > 0.009) rows.push(["Descuento por hermanos", `${sibPct}% por cada niño`, sib]);
+  if (grp > 0.009)
+    rows.push(["Descuento por grupo", `${grpPct}% por cada participante`, grp]);
 
   if (rows.length === 0) return null;
 

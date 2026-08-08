@@ -123,7 +123,7 @@ export function CartSummary({ days, packages }: { days: DayWithAvailability[]; p
             {kids > 1 ? (
               <>
                 <strong className="text-sage-dark">
-                  Cada niño lleva {RULES.siblingPercent}% de descuento
+                  Cada participante lleva {RULES.groupPercent}% de descuento
                 </strong>{" "}
                 por venir en grupo.
               </>
@@ -131,7 +131,7 @@ export function CartSummary({ days, packages }: { days: DayWithAvailability[]; p
               <>
                 Si inscribes 2 o más,{" "}
                 <strong className="text-sage-dark">
-                  cada niño se lleva {RULES.siblingPercent}% de descuento
+                  cada participante se lleva {RULES.groupPercent}% de descuento
                 </strong>
                 .
               </>

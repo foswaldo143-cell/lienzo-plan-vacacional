@@ -119,11 +119,11 @@ export default async function Home() {
               <div className="rounded-2xl bg-white/75 p-4">
                 <div className="font-display text-[30px] font-700 leading-none text-gold-dark">−5%</div>
                 <div className="mt-1.5 text-[14.5px] font-800 leading-snug text-ink">
-                  Por cada hermano
+                  Por cada participante
                 </div>
                 <p className="mt-1 text-[13px] leading-snug text-ink-soft">
-                  Inscribes <strong className="text-ink">2 niños o más</strong> y cada uno de ellos se
-                  lleva su descuento.
+                  Inscribes <strong className="text-ink">2 niños o más</strong> y cada uno se lleva su
+                  descuento. Hermanos, primos o amigos.
                 </p>
               </div>
             </div>
@@ -167,7 +167,7 @@ export default async function Home() {
           <h3 className="font-display text-[21px] font-700 text-ink">Antes de inscribirte</h3>
           <ul className="mt-3 space-y-2.5 text-[14px] leading-relaxed text-ink-soft">
             <li>· Cada niño debe inscribirse en <strong className="text-ink">mínimo 2 talleres</strong>.</li>
-            <li>· <strong className="text-ink">4 talleres o más</strong> = 5% de descuento. <strong className="text-ink">2 niños o más</strong> = 5% de descuento para cada uno. Los dos beneficios se suman.</li>
+            <li>· <strong className="text-ink">4 talleres o más</strong> = 5% de descuento. <strong className="text-ink">2 niños o más</strong> = 5% de descuento para cada participante (hermanos, primos o amigos). Los dos beneficios se suman.</li>
             <li>· Los niños de <strong className="text-ink">7 a 9 años</strong> asisten en el turno de la mañana y deben venir desayunados.</li>
             <li>· Los niños de <strong className="text-ink">10 años o más</strong> asisten en el turno de la tarde y deben venir almorzados.</li>
             <li>· El pago se realiza <strong className="text-ink">en bolívares a la tasa BCV del día</strong>. Al finalizar te escribimos por WhatsApp con los datos.</li>

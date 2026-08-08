@@ -27,6 +27,7 @@ export function RegistrationForm({ days, packages }: { days: DayWithAvailability
   const [phone2, setPhone2] = useState("");
   const [notes, setNotes] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [errDetail, setErrDetail] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -74,6 +75,7 @@ export function RegistrationForm({ days, packages }: { days: DayWithAvailability
 
   async function submit() {
     setErr(null);
+    setErrDetail(null);
 
     for (const k of kids) {
       if (!k.full_name.trim()) return setErr("Escribe el nombre y apellido de cada niño.");
@@ -115,6 +117,7 @@ export function RegistrationForm({ days, packages }: { days: DayWithAvailability
       const data = await res.json();
       if (!res.ok) {
         setSending(false);
+        if (data?.detail) setErrDetail(String(data.detail));
         return setErr(data?.error ?? "No pudimos guardar la inscripción. Intenta de nuevo.");
       }
       clear();
@@ -408,8 +411,23 @@ export function RegistrationForm({ days, packages }: { days: DayWithAvailability
       )}
 
       {err && (
-        <div className="animate-fade-up rounded-2xl border-2 border-terracota/35 bg-terracota/8 px-4 py-3.5 text-[14px] font-semibold text-terracota-dark">
-          {err}
+        <div className="animate-fade-up rounded-2xl border-2 border-terracota/35 bg-terracota/8 px-4 py-3.5">
+          <p className="text-[14px] font-semibold text-terracota-dark">{err}</p>
+          {errDetail && (
+            <p className="mt-1.5 break-words font-mono text-[11.5px] leading-snug text-terracota-dark/70">
+              {errDetail}
+            </p>
+          )}
+          <a
+            href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "584226392711"}?text=${encodeURIComponent(
+              "Hola Lienzo! Quiero inscribir a mi hijo en el plan vacacional pero la pagina me da un error al guardar."
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2.5 inline-block text-[13px] font-bold text-terracota-dark underline underline-offset-2"
+          >
+            Escríbenos por WhatsApp y te inscribimos nosotros
+          </a>
         </div>
       )}
 

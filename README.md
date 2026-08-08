@@ -89,9 +89,9 @@ En Vercel: **Settings → Domains**. Puedes cambiar el subdominio gratis a algo 
 |---|---|
 | **Mínimo 2 talleres** | Ningún niño puede inscribirse en un solo día. El catálogo, el resumen, el formulario y el servidor lo bloquean. |
 | **Plan económico −5%** | Si un niño toma **4 talleres o más** (los que él elija, no son fijos), se le descuenta 5% de su subtotal. |
-| **Hermanos −5%** | Si la inscripción trae **2 niños o más**, **cada uno** se lleva 5% de descuento. |
+| **Grupo −5%** | Si la inscripción trae **2 niños o más**, **cada participante** se lleva 5% de descuento. Da igual si son hermanos, primos o amigos. |
 | **Se suman** | Cumplir las dos = **10%** de descuento. |
-| **Paquetes** | Si aplica un paquete, ese precio ya es especial, así que no se le suma el plan económico — pero sí el de hermanos. |
+| **Paquetes** | Si aplica un paquete, ese precio ya es especial, así que no se le suma el plan económico — pero sí el de grupo. |
 
 Los descuentos se calculan **en el servidor**, así que nadie puede manipularlos desde
 el navegador. En pantalla se muestra el precio de lista tachado y el nuevo monto
@@ -105,8 +105,8 @@ export const RULES = {
   minDaysPerChild: 2,      // mínimo de talleres por niño
   volumeMinDays: 4,        // desde cuántos días aplica el plan económico
   volumePercent: 5,        // % del plan económico
-  siblingMinChildren: 2,   // desde cuántos niños aplica el de hermanos
-  siblingPercent: 5,       // % por hermano
+  groupMinChildren: 2,     // desde cuántos participantes aplica el de grupo
+  groupPercent: 5,         // % por participante
 };
 ```
 

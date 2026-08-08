@@ -11,9 +11,9 @@ export const RULES = {
   volumeMinDays: 4,
   volumePercent: 5,
 
-  /** Descuento por hermanos: se aplica a CADA niño cuando hay 2 o más. */
-  siblingMinChildren: 2,
-  siblingPercent: 5,
+  /** Descuento por grupo: se aplica a CADA participante cuando hay 2 o más. */
+  groupMinChildren: 2,
+  groupPercent: 5,
 } as const;
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -30,9 +30,9 @@ export type PricedChild = {
   /** Plan económico (4+ días). */
   volumePercent: number;
   volumeAmount: number;
-  /** Descuento por hermanos (2+ niños). */
-  siblingPercent: number;
-  siblingAmount: number;
+  /** Descuento por grupo (2+ participantes). */
+  groupPercent: number;
+  groupAmount: number;
   /** Suma de todos los descuentos. */
   discount: number;
   /** Lo que se paga por este niño. */
@@ -47,7 +47,7 @@ export type PricedChild = {
 export function emptyPriced(): PricedChild {
   return {
     base: 0, packageName: null, packageAmount: 0, afterPackage: 0,
-    volumePercent: 0, volumeAmount: 0, siblingPercent: 0, siblingAmount: 0,
+    volumePercent: 0, volumeAmount: 0, groupPercent: 0, groupAmount: 0,
     discount: 0, total: 0, savings: 0, percent: 0, dayCount: 0,
   };
 }
@@ -61,14 +61,14 @@ export function emptyPriced(): PricedChild {
  *   3. Sobre ese monto se descuentan los porcentajes:
  *        · plan económico (4+ días) — solo si NO se aplicó un paquete,
  *          porque el paquete ya trae su propio precio especial.
- *        · hermanos (2+ niños en la misma inscripción).
+ *        · grupo (2+ participantes en la misma inscripción).
  *      Los porcentajes se suman entre sí (5% + 5% = 10%).
  */
 export function priceChild(
   slugs: string[],
   days: Day[],
   packages: Pkg[],
-  opts: { siblings?: boolean } = {}
+  opts: { group?: boolean } = {}
 ): PricedChild {
   const bySlug = new Map(days.map((d) => [d.slug, d]));
   const chosen = Array.from(new Set(slugs.filter((s) => bySlug.has(s))));
@@ -98,12 +98,12 @@ export function priceChild(
   // --- 2. Descuentos porcentuales ---
   const volumePercent =
     !packageName && chosen.length >= RULES.volumeMinDays ? RULES.volumePercent : 0;
-  const siblingPercent = opts.siblings ? RULES.siblingPercent : 0;
+  const groupPercent = opts.group ? RULES.groupPercent : 0;
 
   const volumeAmount = r2((afterPackage * volumePercent) / 100);
-  const siblingAmount = r2((afterPackage * siblingPercent) / 100);
+  const groupAmount = r2((afterPackage * groupPercent) / 100);
 
-  const total = r2(afterPackage - volumeAmount - siblingAmount);
+  const total = r2(afterPackage - volumeAmount - groupAmount);
   const discount = r2(base - total);
 
   return {
@@ -113,12 +113,12 @@ export function priceChild(
     afterPackage,
     volumePercent,
     volumeAmount,
-    siblingPercent,
-    siblingAmount,
+    groupPercent,
+    groupAmount,
     discount,
     total,
     savings: discount,
-    percent: volumePercent + siblingPercent,
+    percent: volumePercent + groupPercent,
     dayCount: chosen.length,
   };
 }
@@ -131,7 +131,7 @@ export type PricedOrder = {
   discount: number;
   /** Total final a pagar. */
   total: number;
-  siblingApplies: boolean;
+  groupApplies: boolean;
   volumeApplies: boolean;
   packageApplies: boolean;
 };
@@ -143,10 +143,10 @@ export function priceOrder(
   packages: Pkg[]
 ): PricedOrder {
   const withDays = childrenSlugs.filter((s) => s.length > 0);
-  const siblings = withDays.length >= RULES.siblingMinChildren;
+  const group = withDays.length >= RULES.groupMinChildren;
 
   const children = childrenSlugs.map((slugs) =>
-    priceChild(slugs, days, packages, { siblings })
+    priceChild(slugs, days, packages, { group: group })
   );
 
   return {
@@ -154,7 +154,7 @@ export function priceOrder(
     base: r2(children.reduce((s, c) => s + c.base, 0)),
     discount: r2(children.reduce((s, c) => s + c.discount, 0)),
     total: r2(children.reduce((s, c) => s + c.total, 0)),
-    siblingApplies: siblings,
+    groupApplies: group,
     volumeApplies: children.some((c) => c.volumePercent > 0),
     packageApplies: children.some((c) => c.packageName !== null),
   };
